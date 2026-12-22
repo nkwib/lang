@@ -7,7 +7,7 @@
     RunResultResponse,
     RunTraceResponse,
   } from "@media-triage/contracts";
-  import { apiBaseUrl } from "$lib/config";
+  import { apiBaseUrl } from "#lib/config.ts";
 
   let textInput = "";
   let imageFile: File | null = null;
