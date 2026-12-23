@@ -21,14 +21,14 @@ describe("run routes", () => {
         warnings: [],
       });
     }),
-  } as never;
+  };
 
   beforeAll(async () => {
     await mkdir(tempDir, { recursive: true });
     await app.register(multipart);
     await app.register(runRoutes, {
       runRegistry,
-      graphRunner,
+      graphRunner: graphRunner as never,
       tempDir,
     });
     await app.ready();
@@ -49,6 +49,34 @@ describe("run routes", () => {
     });
 
     expect(response.statusCode).toBe(400);
+  });
+
+  it("passes multipart text and image bytes to the runner", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/runs",
+      headers: { "content-type": "multipart/form-data; boundary=triage" },
+      payload: [
+        "--triage",
+        'Content-Disposition: form-data; name="text"',
+        "",
+        "  Screenshot  ",
+        "--triage",
+        'Content-Disposition: form-data; name="image"; filename="screen.png"',
+        "Content-Type: image/png",
+        "",
+        "sample",
+        "--triage--",
+        "",
+      ].join("\r\n"),
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(graphRunner.run).toHaveBeenCalledWith(response.json().runId, {
+      text: "Screenshot",
+      imageMimeType: "image/png",
+      imageBase64: Buffer.from("sample").toString("base64"),
+    });
   });
 
   it("accepts text-only run payload", async () => {
